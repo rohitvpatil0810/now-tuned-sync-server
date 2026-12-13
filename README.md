@@ -73,6 +73,12 @@ To rotate or revoke a device: generate a new token, update
 `SYNC_WRITE_TOKENS`, restart the server, and paste the new token into
 that client (extension popup settings, or the Android app settings).
 
+Both clients also have a **private listening session** setting (see
+their READMEs). While it is on, the client sends nothing. When a user
+turns it on, the client first deletes its current state with the
+`DELETE` endpoint above, so the winner falls back to any other
+connected client.
+
 ## Deploy on Render
 
 1. Push this repo to GitHub.
