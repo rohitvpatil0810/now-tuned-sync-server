@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/rohitvpatil0810/now-tuned-sync-server/internal/auth"
 	"github.com/rohitvpatil0810/now-tuned-sync-server/internal/handler"
 	"github.com/rohitvpatil0810/now-tuned-sync-server/internal/store"
 	"github.com/rs/cors"
@@ -15,6 +16,15 @@ func main() {
 
 	store := store.NewPartitionedMusicState()
 	musicStateHandler := handler.NewMusicStateHandler(store)
+
+	// Write endpoints require "Authorization: Bearer <token>" with a token
+	// from SYNC_WRITE_TOKENS (comma-separated, one per device, e.g. Chrome
+	// extension and Android). Fail closed if none are configured.
+	writeTokens := auth.ParseTokens(os.Getenv("SYNC_WRITE_TOKENS"))
+	if len(writeTokens) == 0 {
+		log.Fatal("SYNC_WRITE_TOKENS environment variable is not set; refusing to start without write authentication")
+	}
+	log.Printf("write authentication enabled for %d token(s)", len(writeTokens))
 
 	c := cors.AllowAll()
 
@@ -30,10 +40,11 @@ func main() {
 		w.Write([]byte("Hello From now-tuned-sync-server"))
 	})
 
-	mux.HandleFunc("/music-state", musicStateHandler.UpdateMusicState)
+	// Writes (POST/DELETE) require a bearer token; reads stay public.
+	mux.Handle("/music-state", auth.RequireTokens(http.HandlerFunc(musicStateHandler.UpdateMusicState), writeTokens))
 	mux.HandleFunc("/music-state/winner", musicStateHandler.GetWinnerMusicState)
 	mux.HandleFunc("/music-state/winner/ws", musicStateHandler.WinnerWebSocket)
-	mux.HandleFunc("/music-state/delete", musicStateHandler.DeleteMusicState)
+	mux.Handle("/music-state/delete", auth.RequireTokens(http.HandlerFunc(musicStateHandler.DeleteMusicState), writeTokens))
 
 	if err := http.ListenAndServe(addr, c.Handler(mux)); err != nil {
 		log.Fatal(err)
