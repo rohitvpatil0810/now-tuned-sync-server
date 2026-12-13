@@ -28,8 +28,10 @@ openssl rand -hex 32   # Android app
 SYNC_WRITE_TOKENS=<chrome-token>,<android-token> PORT=8080 ./server
 ```
 
-- **Chrome extension (sideloaded):** open the popup, paste the Chrome
-  token into "Sync token", click Save. It is stored in
+- **Chrome extension (sideloaded):** open the popup settings, paste the
+  Chrome token into "Sync token", click Save. Token (and optionally the
+  server URL, overriding the build-time default — e.g. to
+  `http://localhost:8080` for local dev) are stored in
   `chrome.storage.local` — never commit a real token to git.
 - **Android app:** send the same header with its own token on every
   `POST /music-state` / `DELETE /music-state/delete` call, e.g.
